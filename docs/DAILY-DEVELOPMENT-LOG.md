@@ -4,3 +4,4 @@ This log records focused implementation and documentation progress.
 - 2026-11-18 - Documented application entry point and composition root
 - 2026-11-18 - Added domain identity and Entity guidance
 - 2026-11-19 - Documented Username validation and player creation
+- 2026-11-20 - Added notes for CasualPlayer and ProPlayer behavior
