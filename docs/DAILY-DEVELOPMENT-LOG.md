@@ -8,3 +8,4 @@ This log records focused implementation and documentation progress.
 - 2026-11-21 - Documented Game and gameplay statistics rules
 - 2026-11-22 - Added player session recording progress
 - 2026-11-23 - Documented repository and persistence boundaries
+- 2026-11-24 - Added JSON save and backup recovery notes
