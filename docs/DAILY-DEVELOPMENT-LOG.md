@@ -11,3 +11,4 @@ This log records focused implementation and documentation progress.
 - 2026-11-24 - Added JSON save and backup recovery notes
 - 2026-11-25 - Documented corruption and record validation handling
 - 2026-11-26 - Added single-instance lock documentation
+- 2026-11-27 - Added application logging and activity observer notes
