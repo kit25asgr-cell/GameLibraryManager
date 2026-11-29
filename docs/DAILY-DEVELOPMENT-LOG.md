@@ -13,3 +13,4 @@ This log records focused implementation and documentation progress.
 - 2026-11-26 - Added single-instance lock documentation
 - 2026-11-27 - Added application logging and activity observer notes
 - 2026-11-28 - Documented report generation responsibilities
+- 2026-11-29 - Added TXT report export guidance
