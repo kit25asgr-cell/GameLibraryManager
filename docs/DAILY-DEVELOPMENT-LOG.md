@@ -19,3 +19,4 @@ This log records focused implementation and documentation progress.
 - 2026-12-02 - Documented linear username search behavior
 - 2026-12-03 - Added quick sort algorithm notes
 - 2026-12-04 - Added player sort strategy documentation
+- 2026-12-05 - Documented sorting benchmark behavior
