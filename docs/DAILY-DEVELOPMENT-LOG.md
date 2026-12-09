@@ -23,3 +23,4 @@ This log records focused implementation and documentation progress.
 - 2026-12-06 - Added console menu architecture notes
 - 2026-12-07 - Added input validation and cancellation guidance
 - 2026-12-08 - Documented game selection workflow
+- 2026-12-09 - Documented player selection and ID resolution
