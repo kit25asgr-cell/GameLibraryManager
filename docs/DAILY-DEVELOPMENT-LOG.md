@@ -25,3 +25,4 @@ This log records focused implementation and documentation progress.
 - 2026-12-08 - Documented game selection workflow
 - 2026-12-09 - Documented player selection and ID resolution
 - 2026-12-10 - Added leaderboards and ranking notes
+- 2026-12-11 - Documented test coverage for models
