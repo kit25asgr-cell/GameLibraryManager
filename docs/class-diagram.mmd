@@ -1,0 +1,166 @@
+classDiagram
+    direction LR
+
+    class Entity {
+        <<abstract>>
+        +Guid Id
+        +string IdKey
+        +string ShortId
+        +Equals(Entity) bool
+    }
+    class Username {
+        <<value object>>
+        +string Value
+        +Create(string) Username$
+        +Equals(Username) bool
+    }
+    class Player {
+        <<abstract>>
+        -List~GameStats~ _stats
+        +Username Username
+        +DateTime JoinedOn
+        +PlayerKind Kind*
+        +double TotalHours
+        +int BestScore
+        +int RankingPoints
+        +RecordSession(Game, double, int, DateTime) SessionResult
+        +Rename(Username)
+        +Describe() string
+    }
+    class CasualPlayer {
+        +Genre? FavouriteGenre
+        +Describe() string
+    }
+    class ProPlayer {
+        +string TeamName
+        +int TournamentWins
+        +int RankingPoints
+        +AddTournamentWin()
+    }
+    class GameStats {
+        +Guid GameId
+        +double HoursPlayed
+        +int HighScore
+        +int SessionsPlayed
+        +ValidateSession(double, int)$
+        +RecordSession(double, int, DateTime) bool
+    }
+    class Game {
+        +string Title
+        +Genre Genre
+        +int ReleaseYear
+    }
+
+    class IRepository~T~ {
+        <<interface>>
+        +bool HasUnsavedChanges
+        +GetById(Guid) T
+        +FindByIdPrefix(string, out int) IReadOnlyList~T~
+        +Add(T)
+        +Remove(Guid) bool
+        +Load()
+        +SaveChanges()
+    }
+    class JsonRepository~TEntity,TDto~ {
+        <<abstract>>
+        -List~TEntity~ _items
+        #ToDto(TEntity) TDto*
+        #FromDto(TDto) TEntity*
+        #CheckCanLoad(TEntity, list)
+    }
+    class PlayerRepository
+    class GameRepository
+    class JsonFileStore {
+        +int CurrentSchemaVersion$
+        +LoadList~T~(string) List~T~
+        +SaveList~T~(string, items)
+        -WithRetry()
+    }
+    class DataFileEnvelope~T~ {
+        +int SchemaVersion
+        +DateTime SavedAtUtc
+        +int RecordCount
+        +List~T~ Items
+    }
+    class SingleInstanceLock {
+        +Acquire(string) SingleInstanceLock$
+        +Dispose()
+    }
+
+    class PlayerFactory {
+        +CreateNew(DateTime, PlayerDetails) Player
+        +Create(Guid, DateTime, PlayerDetails) Player
+    }
+    class PlayerService {
+        +RegisterPlayer(PlayerDetails) Player
+        +ResolvePlayer(string) Player
+        +FindByIdPrefix(string, out int) list
+        +SearchByUsername(string) List~Player~
+        +RecordSession(Guid, Guid, double, int) SessionResult
+        +GetSortedPlayers(IPlayerSortStrategy) List~Player~
+    }
+    class GameService {
+        +AddGame(string, Genre, int) Game
+        +GetGamesByTitle() List~Game~
+    }
+    class IActivitySource {
+        <<interface>>
+        +event ActivityOccurred
+    }
+    class IClock {
+        <<interface>>
+        +DateTime Now
+    }
+    class IPlayerSortStrategy {
+        <<interface>>
+        +Compare(Player, Player) int
+    }
+    class IAppLogger {
+        <<interface>>
+    }
+    class FileLogger
+    class ActivityLogListener
+    class ReportService
+    class IReportWriter {
+        <<interface>>
+    }
+    class TxtReportWriter
+    class CsvReportWriter
+    class AppHost {
+        <<static>>
+        +Run(AppPaths, TextReader, TextWriter) int$
+    }
+
+    Entity <|-- Player
+    Entity <|-- Game
+    Player <|-- CasualPlayer
+    Player <|-- ProPlayer
+    Player *-- "0..*" GameStats : owns
+    Player *-- Username
+    GameStats ..> Game : GameId
+
+    IRepository <|.. JsonRepository
+    JsonRepository <|-- PlayerRepository
+    JsonRepository <|-- GameRepository
+    JsonRepository --> JsonFileStore
+    JsonFileStore ..> DataFileEnvelope : reads/writes
+    PlayerRepository --> PlayerFactory
+
+    IActivitySource <|.. PlayerService
+    IActivitySource <|.. GameService
+    PlayerService --> IRepository
+    PlayerService --> PlayerFactory
+    PlayerService --> IClock
+    PlayerService ..> IPlayerSortStrategy
+    GameService --> IRepository
+
+    IAppLogger <|.. FileLogger
+    ActivityLogListener --> IAppLogger
+    ActivityLogListener ..> IActivitySource : subscribes
+    ReportService --> PlayerService
+    IReportWriter <|.. TxtReportWriter
+    IReportWriter <|.. CsvReportWriter
+    ReportService ..> IReportWriter
+
+    AppHost ..> SingleInstanceLock
+    AppHost ..> PlayerService : creates

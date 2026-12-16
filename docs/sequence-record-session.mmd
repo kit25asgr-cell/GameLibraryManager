@@ -1,0 +1,43 @@
+sequenceDiagram
+    actor User
+    participant App as GameLibraryApp
+    participant PS as PlayerService
+    participant PR as PlayerRepository
+    participant GR as GameRepository
+    participant P as Player
+    participant Store as JsonFileStore
+    participant Log as ActivityLogListener
+
+    User->>App: option 3, then "demogamer"
+    App->>PS: ResolvePlayer("demogamer")
+    Note right of PS: Guid? username? short ID?<br/>re-asks if not found
+    PS-->>App: Player
+    App-->>User: numbered list of games
+    User->>App: game number, hours, score
+    App->>PS: RecordSession(playerId, gameId, hours, score)
+    PS->>PR: GetById(playerId)
+    Note right of PR: binary search on IdKey
+    PS->>GR: GetById(gameId)
+    PS->>PS: GameStats.ValidateSession(hours, score)
+    alt invalid or not found
+        PS-->>App: exception, nothing changed
+        App-->>User: "! message"
+    else valid
+        PS->>P: RecordSession(game, hours, score, clock.Now)
+        P-->>PS: SessionResult
+        PS->>PR: SaveChanges()
+        PR->>Store: SaveList(players.json)
+        Note right of Store: write .tmp, flush,<br/>File.Replace, old file to .bak,<br/>retry if locked
+        alt save failed
+            Store-->>App: DataFileException (change kept, retried on exit)
+        else saved
+            PS-)Log: ActivityOccurred(SessionRecorded)
+            opt new high score
+                PS-)Log: ActivityOccurred(NewHighScore)
+                PS-)App: ActivityOccurred(NewHighScore)
+                App-->>User: *** NEW HIGH SCORE! ***
+            end
+            PS-->>App: SessionResult
+            App-->>User: hours, sessions, high score
+        end
+    end

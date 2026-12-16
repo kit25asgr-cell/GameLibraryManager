@@ -1,0 +1,31 @@
+sequenceDiagram
+    participant Host as AppHost
+    participant Lock as SingleInstanceLock
+    participant Repo as PlayerRepository
+    participant Store as JsonFileStore
+    participant F as PlayerFactory
+
+    Host->>Lock: Acquire(data/.lock)
+    alt another copy running
+        Lock-->>Host: DataFolderLockedException
+        Host-->>Host: show message, exit code 1
+    else lock taken
+        Host->>Repo: Load()
+        Repo->>Store: LoadList(players.json)
+        alt file missing
+            Store-->>Repo: backup items, or empty list (first run)
+        else file damaged
+            Store->>Store: keep .corrupt copy, read .bak, copy .bak over file
+            Store-->>Repo: backup items + warning
+        else saved by newer version
+            Store-->>Host: DataFileException, file untouched, exit code 1
+        else OK
+            Store-->>Repo: items
+        end
+        loop each PlayerDto
+            Repo->>F: Create(id, joinedOn, details)
+            F-->>Repo: CasualPlayer or ProPlayer (validated)
+            Repo->>Repo: CheckCanLoad (unique username), Add in sorted position
+            Note right of Repo: an invalid record is skipped with a warning
+        end
+    end

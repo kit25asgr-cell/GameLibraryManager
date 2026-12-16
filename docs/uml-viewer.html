@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Game Library - UML diagrams</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 2rem; color: #222; }
+  h2 { margin-top: 3rem; }
+  .mermaid { background: #fff; border: 1px solid #ddd; padding: 1rem; }
+</style>
+</head>
+<body>
+<h1>Game Library &amp; Player Stats Manager - UML</h1>
+<p>Needs an internet connection (loads Mermaid). For PNG/SVG export, paste the matching <code>.mmd</code> file into https://mermaid.live.</p>
+<h2>Class diagram</h2>
+<pre class="mermaid">
+classDiagram
+    direction LR
+
+    class Entity {
+        &lt;&lt;abstract&gt;&gt;
+        +Guid Id
+        +string IdKey
+        +string ShortId
+        +Equals(Entity) bool
+    }
+    class Username {
+        &lt;&lt;value object&gt;&gt;
+        +string Value
+        +Create(string) Username$
+        +Equals(Username) bool
+    }
+    class Player {
+        &lt;&lt;abstract&gt;&gt;
+        -List~GameStats~ _stats
+        +Username Username
+        +DateTime JoinedOn
+        +PlayerKind Kind*
+        +double TotalHours
+        +int BestScore
+        +int RankingPoints
+        +RecordSession(Game, double, int, DateTime) SessionResult
+        +Rename(Username)
+        +Describe() string
+    }
+    class CasualPlayer {
+        +Genre? FavouriteGenre
+        +Describe() string
+    }
+    class ProPlayer {
+        +string TeamName
+        +int TournamentWins
+        +int RankingPoints
+        +AddTournamentWin()
+    }
+    class GameStats {
+        +Guid GameId
+        +double HoursPlayed
+        +int HighScore
+        +int SessionsPlayed
+        +ValidateSession(double, int)$
+        +RecordSession(double, int, DateTime) bool
+    }
+    class Game {
+        +string Title
+        +Genre Genre
+        +int ReleaseYear
+    }
+
+    class IRepository~T~ {
+        &lt;&lt;interface&gt;&gt;
+        +bool HasUnsavedChanges
+        +GetById(Guid) T
+        +FindByIdPrefix(string, out int) IReadOnlyList~T~
+        +Add(T)
+        +Remove(Guid) bool
+        +Load()
+        +SaveChanges()
+    }
+    class JsonRepository~TEntity,TDto~ {
+        &lt;&lt;abstract&gt;&gt;
+        -List~TEntity~ _items
+        #ToDto(TEntity) TDto*
+        #FromDto(TDto) TEntity*
+        #CheckCanLoad(TEntity, list)
+    }
+    class PlayerRepository
+    class GameRepository
+    class JsonFileStore {
+        +int CurrentSchemaVersion$
+        +LoadList~T~(string) List~T~
+        +SaveList~T~(string, items)
+        -WithRetry()
+    }
+    class DataFileEnvelope~T~ {
+        +int SchemaVersion
+        +DateTime SavedAtUtc
+        +int RecordCount
+        +List~T~ Items
+    }
+    class SingleInstanceLock {
+        +Acquire(string) SingleInstanceLock$
+        +Dispose()
+    }
+
+    class PlayerFactory {
+        +CreateNew(DateTime, PlayerDetails) Player
+        +Create(Guid, DateTime, PlayerDetails) Player
+    }
+    class PlayerService {
+        +RegisterPlayer(PlayerDetails) Player
+        +ResolvePlayer(string) Player
+        +FindByIdPrefix(string, out int) list
+        +SearchByUsername(string) List~Player~
+        +RecordSession(Guid, Guid, double, int) SessionResult
+        +GetSortedPlayers(IPlayerSortStrategy) List~Player~
+    }
+    class GameService {
+        +AddGame(string, Genre, int) Game
+        +GetGamesByTitle() List~Game~
+    }
+    class IActivitySource {
+        &lt;&lt;interface&gt;&gt;
+        +event ActivityOccurred
+    }
+    class IClock {
+        &lt;&lt;interface&gt;&gt;
+        +DateTime Now
+    }
+    class IPlayerSortStrategy {
+        &lt;&lt;interface&gt;&gt;
+        +Compare(Player, Player) int
+    }
+    class IAppLogger {
+        &lt;&lt;interface&gt;&gt;
+    }
+    class FileLogger
+    class ActivityLogListener
+    class ReportService
+    class IReportWriter {
+        &lt;&lt;interface&gt;&gt;
+    }
+    class TxtReportWriter
+    class CsvReportWriter
+    class AppHost {
+        &lt;&lt;static&gt;&gt;
+        +Run(AppPaths, TextReader, TextWriter) int$
+    }
+
+    Entity &lt;|-- Player
+    Entity &lt;|-- Game
+    Player &lt;|-- CasualPlayer
+    Player &lt;|-- ProPlayer
+    Player *-- &quot;0..*&quot; GameStats : owns
+    Player *-- Username
+    GameStats ..&gt; Game : GameId
+
+    IRepository &lt;|.. JsonRepository
+    JsonRepository &lt;|-- PlayerRepository
+    JsonRepository &lt;|-- GameRepository
+    JsonRepository --&gt; JsonFileStore
+    JsonFileStore ..&gt; DataFileEnvelope : reads/writes
+    PlayerRepository --&gt; PlayerFactory
+
+    IActivitySource &lt;|.. PlayerService
+    IActivitySource &lt;|.. GameService
+    PlayerService --&gt; IRepository
+    PlayerService --&gt; PlayerFactory
+    PlayerService --&gt; IClock
+    PlayerService ..&gt; IPlayerSortStrategy
+    GameService --&gt; IRepository
+
+    IAppLogger &lt;|.. FileLogger
+    ActivityLogListener --&gt; IAppLogger
+    ActivityLogListener ..&gt; IActivitySource : subscribes
+    ReportService --&gt; PlayerService
+    IReportWriter &lt;|.. TxtReportWriter
+    IReportWriter &lt;|.. CsvReportWriter
+    ReportService ..&gt; IReportWriter
+
+    AppHost ..&gt; SingleInstanceLock
+    AppHost ..&gt; PlayerService : creates
+</pre>
+<h2>Sequence: record a gameplay session</h2>
+<pre class="mermaid">
+sequenceDiagram
+    actor User
+    participant App as GameLibraryApp
+    participant PS as PlayerService
+    participant PR as PlayerRepository
+    participant GR as GameRepository
+    participant P as Player
+    participant Store as JsonFileStore
+    participant Log as ActivityLogListener
+
+    User-&gt;&gt;App: option 3, then &quot;demogamer&quot;
+    App-&gt;&gt;PS: ResolvePlayer(&quot;demogamer&quot;)
+    Note right of PS: Guid? username? short ID?&lt;br/&gt;re-asks if not found
+    PS--&gt;&gt;App: Player
+    App--&gt;&gt;User: numbered list of games
+    User-&gt;&gt;App: game number, hours, score
+    App-&gt;&gt;PS: RecordSession(playerId, gameId, hours, score)
+    PS-&gt;&gt;PR: GetById(playerId)
+    Note right of PR: binary search on IdKey
+    PS-&gt;&gt;GR: GetById(gameId)
+    PS-&gt;&gt;PS: GameStats.ValidateSession(hours, score)
+    alt invalid or not found
+        PS--&gt;&gt;App: exception, nothing changed
+        App--&gt;&gt;User: &quot;! message&quot;
+    else valid
+        PS-&gt;&gt;P: RecordSession(game, hours, score, clock.Now)
+        P--&gt;&gt;PS: SessionResult
+        PS-&gt;&gt;PR: SaveChanges()
+        PR-&gt;&gt;Store: SaveList(players.json)
+        Note right of Store: write .tmp, flush,&lt;br/&gt;File.Replace, old file to .bak,&lt;br/&gt;retry if locked
+        alt save failed
+            Store--&gt;&gt;App: DataFileException (change kept, retried on exit)
+        else saved
+            PS-)Log: ActivityOccurred(SessionRecorded)
+            opt new high score
+                PS-)Log: ActivityOccurred(NewHighScore)
+                PS-)App: ActivityOccurred(NewHighScore)
+                App--&gt;&gt;User: *** NEW HIGH SCORE! ***
+            end
+            PS--&gt;&gt;App: SessionResult
+            App--&gt;&gt;User: hours, sessions, high score
+        end
+    end
+</pre>
+<h2>Sequence: start-up and loading data</h2>
+<pre class="mermaid">
+sequenceDiagram
+    participant Host as AppHost
+    participant Lock as SingleInstanceLock
+    participant Repo as PlayerRepository
+    participant Store as JsonFileStore
+    participant F as PlayerFactory
+
+    Host-&gt;&gt;Lock: Acquire(data/.lock)
+    alt another copy running
+        Lock--&gt;&gt;Host: DataFolderLockedException
+        Host--&gt;&gt;Host: show message, exit code 1
+    else lock taken
+        Host-&gt;&gt;Repo: Load()
+        Repo-&gt;&gt;Store: LoadList(players.json)
+        alt file missing
+            Store--&gt;&gt;Repo: backup items, or empty list (first run)
+        else file damaged
+            Store-&gt;&gt;Store: keep .corrupt copy, read .bak, copy .bak over file
+            Store--&gt;&gt;Repo: backup items + warning
+        else saved by newer version
+            Store--&gt;&gt;Host: DataFileException, file untouched, exit code 1
+        else OK
+            Store--&gt;&gt;Repo: items
+        end
+        loop each PlayerDto
+            Repo-&gt;&gt;F: Create(id, joinedOn, details)
+            F--&gt;&gt;Repo: CasualPlayer or ProPlayer (validated)
+            Repo-&gt;&gt;Repo: CheckCanLoad (unique username), Add in sorted position
+            Note right of Repo: an invalid record is skipped with a warning
+        end
+    end
+</pre>
+<script type="module">
+  import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+  mermaid.initialize({ startOnLoad: true });
+</script>
+</body>
+</html>
